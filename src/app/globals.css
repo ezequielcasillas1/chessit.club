@@ -329,6 +329,13 @@ input {
   text-align: right;
 }
 
+.opening-score {
+  margin: 0.45rem 0 0.2rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
 .puzzle-teaser-body {
   display: grid;
   gap: 0.55rem;

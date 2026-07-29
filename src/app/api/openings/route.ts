@@ -4,8 +4,8 @@ import { fenQuerySchema } from "@/features/lichess/lib/schema";
 import { LichessAdapterError } from "@/features/lichess/types";
 
 /**
- * BFF Facade route — Opening explorer via Lichess.
- * Accountability: logs fen length + outcome, never raw upstream dumps.
+ * BFF Facade route — position insight via Lichess.
+ * Prefer opening explorer when LICHESS_API_TOKEN is set; else public cloud-eval.
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -22,11 +22,13 @@ export async function GET(request: Request) {
   }
 
   try {
-    const insight = await lichessFacade.getOpeningInsight(parsed.data.fen, parsed.data.moves);
+    const insight = await lichessFacade.getPositionInsight(
+      parsed.data.fen,
+      parsed.data.moves,
+    );
     console.info("[openings]", {
       fenLen: parsed.data.fen.length,
-      games: insight.totalGames,
-      opening: insight.opening?.eco ?? null,
+      kind: insight.kind,
     });
     return NextResponse.json(insight);
   } catch (err) {
@@ -37,7 +39,15 @@ export async function GET(request: Request) {
 function mapLichessError(err: unknown) {
   if (err instanceof LichessAdapterError) {
     const status =
-      err.code === "invalid_fen" ? 400 : err.code === "not_found" ? 404 : err.code === "timeout" ? 504 : 502;
+      err.code === "invalid_fen"
+        ? 400
+        : err.code === "not_found"
+          ? 404
+          : err.code === "auth_required"
+            ? 401
+            : err.code === "timeout"
+              ? 504
+              : 502;
     console.warn("[openings]", { code: err.code, status });
     return NextResponse.json({ error: err.message, code: err.code }, { status });
   }
